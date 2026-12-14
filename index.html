@@ -7,6 +7,7 @@
 <meta name="description" content="Un contrat sans valeur juridique, mais avec beaucoup de bonnes discussions.">
 <meta name="theme-color" content="#0f0c1d">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤝</text></svg>">
+<link rel="preconnect" href="https://formsubmit.co" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Inter:wght@400;500;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
@@ -403,7 +404,7 @@ footer p+p{margin-top:6px}
   <div class="success-in">
     <div class="mission">MISSION<br>ACCOMPLIE</div>
     <div class="respect">BON CHOIX +100 · RESPECT +∞</div>
-    <p id="mailStatus" style="margin-top:14px;color:var(--muted);font-size:.9rem">📨 Envoi de la confirmation…</p>
+    <p id="mailStatus" style="margin-top:14px;color:var(--muted);font-size:.9rem"></p>
     <canvas id="cert" width="1200" height="850"></canvas>
     <div class="success-btns">
       <button class="btn btn-main" id="dlCert">⬇️ Garder mon certificat</button>
@@ -695,33 +696,31 @@ yesBtn.onclick=()=>{
   sendMail(name,$('#signMsg').value.trim());
 };
 
-/* ---------- confirmation par mail (FormSubmit) ---------- */
+/* ---------- confirmation par mail (FormSubmit) ----------
+   Envoi en arrière-plan : l'écran n'attend pas la réponse du serveur.
+   keepalive = l'envoi continue même si la page est fermée juste après. */
 let mailSent=false;
-async function sendMail(name,msg){
-  const st=$('#mailStatus');
-  if(mailSent){st.textContent="📨 Confirmation déjà envoyée.";return}
-  if(!CONFIG.email||CONFIG.email.includes('exemple.com')){st.textContent="";return}
-  st.textContent="📨 Envoi de la confirmation…";
+function sendMail(name,msg){
+  if(mailSent||!CONFIG.email||CONFIG.email.includes('exemple.com'))return;
+  mailSent=true;
+  $('#mailStatus').textContent=`📨 ${CONFIG.moi||'Il'} est prévenu. Trop tard pour reculer 😌`;
   const now=new Date();
-  try{
-    const r=await fetch('https://formsubmit.co/ajax/'+encodeURIComponent(CONFIG.email),{
-      method:'POST',
-      headers:{'Content-Type':'application/json','Accept':'application/json'},
-      body:JSON.stringify({
-        _subject:`✍️ ${name} a signé le contrat de bonnes discussions !`,
-        _template:'table',
-        _captcha:'false',
-        Prénom:name,
-        Date:now.toLocaleString('fr-CH',{dateStyle:'full',timeStyle:'short'}),
-        "Petit mot":msg||'(aucun, mais le geste compte)',
-        "Tentatives de cliquer sur Non":noTries,
-        "Pilule bleue tentée":blueTries+' fois'
-      })
-    });
-    const j=await r.json().catch(()=>({}));
-    if(r.ok&&String(j.success)!=='false'){mailSent=true;st.textContent=`📨 ${CONFIG.moi||'Il'} a été prévenu par mail. Trop tard pour reculer 😌`}
-    else throw 0;
-  }catch(e){st.textContent=""}
+  const body=JSON.stringify({
+    _subject:`✍️ ${name} a signé le contrat de bonnes discussions !`,
+    _template:'table',
+    _captcha:'false',
+    Prénom:name,
+    Date:now.toLocaleString('fr-CH',{dateStyle:'full',timeStyle:'short'}),
+    "Petit mot":msg||'(aucun, mais le geste compte)',
+    "Tentatives de cliquer sur Non":noTries,
+    "Pilule bleue tentée":blueTries+' fois'
+  });
+  const send=()=>fetch('https://formsubmit.co/ajax/'+encodeURIComponent(CONFIG.email),{
+    method:'POST',keepalive:true,
+    headers:{'Content-Type':'application/json','Accept':'application/json'},body
+  });
+  // une seconde tentative discrète si la première échoue
+  send().then(r=>{if(!r.ok)throw 0}).catch(()=>setTimeout(()=>send().catch(()=>{}),3000));
 }
 $('#closeSuccess').onclick=()=>{$('#success').classList.remove('show');document.body.classList.remove('locked')};
 
