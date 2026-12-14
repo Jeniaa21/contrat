@@ -406,11 +406,10 @@ footer p+p{margin-top:6px}
     <p id="mailStatus" style="margin-top:14px;color:var(--muted);font-size:.9rem">📨 Envoi de la confirmation…</p>
     <canvas id="cert" width="1200" height="850"></canvas>
     <div class="success-btns">
-      <button class="btn btn-main" id="shareCert">📤 M'envoyer la preuve</button>
-      <button class="btn btn-ghost" id="dlCert">⬇️ Télécharger</button>
+      <button class="btn btn-main" id="dlCert">⬇️ Garder mon certificat</button>
       <button class="btn btn-ghost" id="closeSuccess">Fermer</button>
     </div>
-    <p style="color:var(--muted);font-size:.85rem;margin-top:16px">Tu peux aussi m'envoyer le certificat, pour la version encadrable 😌</p>
+    <p style="color:var(--muted);font-size:.85rem;margin-top:16px">Le certificat est à toi, encadrement non fourni 😌</p>
   </div>
 </div>
 
@@ -452,10 +451,10 @@ const MARQUEE = [
 
 const PLEAS = [
   {i:"👂",t:"J'écoute vraiment",b:"Pas le genre qui attend juste son tour pour parler. Je retiens ce que tu racontes, et je te reposerai la question la semaine d'après.",r:"Compétence rare sur le marché"},
-  {i:"🍷",t:"Je sais où trouver le bon vin chaud",b:"Et surtout le coin tranquille à côté, là où on s'entend parler. Pas au milieu de la foule, je ne suis pas un amateur.",r:"j'avoue je vais comper sur toi mais chuuut"},
+  {i:"🍷",t:"Je sais où trouver le bon vin chaud",b:"Et surtout le coin tranquille à côté, là où on s'entend parler. Pas au milieu de la foule, je ne suis pas un amateur.",r:"j'avoue je vais compter sur toi mais chuuut"},
   {i:"🖨️",t:"Je gère les situations bloquées",b:"Je passe mes journées à débloquer des imprimantes. Un blanc dans la conversation ? C'est un bourrage papier, rien de plus.",r:"Expérience professionnelle certifiée par mon manque de compétence"},
   {i:"📵",t:"Je ne ghoste pas",b:"Casier vierge. Pas de « vu à 14h32 » suivi de trois semaines de silence. Tu peux vérifier, je n'ai rien à cacher.",r:"Norme ISO-BAVARDAGE 9001"},
-  {i:"🕵️",t:"Je prends tes théories au sérieux",b:"Même les plus improbables. Surtout les plus improbables. Avec moi, elles ont enfin le public qu'elles méritent.",r:"même si c'est dure d'accepter que tu aimes pas harry potter"},
+  {i:"🕵️",t:"Je prends tes théories au sérieux",b:"Même les plus improbables. Surtout les plus improbables. Avec moi, elles ont enfin le public qu'elles méritent.",r:"même si c'est dur d'accepter que tu n'aimes pas Harry Potter"},
   {i:"💸",t:"Je paie ma tournée",b:"Et parfois la tienne, si le débat a mal tourné pour moi. C'est écrit à l'article 7, je n'ai pas le choix.",r:"Engagement contractuel"},
   {i:"🧙",t:"Et franchement, qui d'autre ?",b:"Tu peux chercher, comparer, faire des entretiens. Tu reviendras ici. Autant gagner du temps et signer maintenant.",r:"heuuuuu steuplé ?"}
 ];
@@ -722,7 +721,7 @@ async function sendMail(name,msg){
     const j=await r.json().catch(()=>({}));
     if(r.ok&&String(j.success)!=='false'){mailSent=true;st.textContent=`📨 ${CONFIG.moi||'Il'} a été prévenu par mail. Trop tard pour reculer 😌`}
     else throw 0;
-  }catch(e){st.textContent="📨 La confirmation n'a pas pu partir. Envoie-moi le certificat, ça marche aussi !"}
+  }catch(e){st.textContent=""}
 }
 $('#closeSuccess').onclick=()=>{$('#success').classList.remove('show');document.body.classList.remove('locked')};
 
@@ -772,16 +771,7 @@ function certBlob(){return new Promise(r=>cert.toBlob(r,'image/png'))}
 $('#dlCert').onclick=()=>{
   const a=document.createElement('a');a.download='contrat-signe.png';a.href=cert.toDataURL('image/png');a.click();
 };
-$('#shareCert').onclick=async()=>{
-  try{
-    const blob=await certBlob(),file=new File([blob],'contrat-signe.png',{type:'image/png'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){
-      await navigator.share({files:[file],title:'Contrat signé ✍️',text:'C\'est signé. Les discussions peuvent continuer 😄'});
-      return;
-    }
-  }catch(e){if(e.name==='AbortError')return}
-  $('#dlCert').click();toast("⬇️ Certificat téléchargé — envoie-le-moi !");
-};
+
 
 /* ---------- confettis ---------- */
 const cv=$('#confetti'),c2=cv.getContext('2d');let parts=[],raf=null;
