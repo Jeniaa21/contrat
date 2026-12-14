@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#0f0c1d">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤝</text></svg>">
 <link rel="preconnect" href="https://formsubmit.co" crossorigin>
+<link rel="preconnect" href="https://discord.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Inter:wght@400;500;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
@@ -424,6 +425,9 @@ const CONFIG = {
   // Adresse qui reçoit la confirmation par mail (via formsubmit.co).
   // Après activation, tu peux remplacer l'adresse par le code aléatoire que FormSubmit t'envoie.
   email: "ievgueni.roussin@gmail.com",
+  // Notification instantanée sur Discord : colle ici l'URL du webhook
+  // (Paramètres du serveur → Intégrations → Webhooks → Copier l'URL).
+  discord: "https://canary.discord.com/api/webhooks/1582108709163634728/Xoiix1sjBTa2cWtpORU08KIyiDKi846kBZVdRZih7BvIn418Kpab9HFe4x3R2aC5n_DA",
 };
 
 /* ---------- contenu ---------- */
@@ -693,6 +697,7 @@ yesBtn.onclick=()=>{
   vibrate([60,40,60,40,120]);
   burst(220);setTimeout(()=>burst(140),700);
   try{localStorage.setItem('contrat-signe',JSON.stringify({name,date:Date.now()}))}catch(e){}
+  sendPush(name,$('#signMsg').value.trim());
   sendMail(name,$('#signMsg').value.trim());
 };
 
@@ -700,7 +705,28 @@ yesBtn.onclick=()=>{
    Envoi en arrière-plan : l'écran n'attend pas la réponse du serveur.
    keepalive = l'envoi continue même si la page est fermée juste après. */
 let mailSent=false;
+function sendPush(name,msg){
+  if(!CONFIG.discord||!CONFIG.discord.startsWith('https://'))return;
+  const payload=JSON.stringify({
+    username:'Blabla & Associés',
+    content:'@here',
+    embeds:[{
+      title:`✍️ ${name} a signé le contrat !`,
+      description:msg?`« ${msg} »`:'_(pas de petit mot, mais le geste compte)_',
+      color:0xff6b9d,
+      fields:[
+        {name:'Bouton « Non »',value:`${noTries} tentative(s)`,inline:true},
+        {name:'Pilule bleue',value:`${blueTries} fois`,inline:true}
+      ],
+      footer:{text:'Mission accomplie · respect +'},
+      timestamp:new Date().toISOString()
+    }]
+  });
+  const send=()=>fetch(CONFIG.discord,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:payload});
+  send().then(r=>{if(!r.ok)throw 0}).catch(()=>setTimeout(()=>send().catch(()=>{}),2000));
+}
 function sendMail(name,msg){
+  if(CONFIG.discord&&CONFIG.discord.startsWith('https://'))$('#mailStatus').textContent=`📨 ${CONFIG.moi||'Il'} est prévenu. Trop tard pour reculer 😌`;
   if(mailSent||!CONFIG.email||CONFIG.email.includes('exemple.com'))return;
   mailSent=true;
   $('#mailStatus').textContent=`📨 ${CONFIG.moi||'Il'} est prévenu. Trop tard pour reculer 😌`;
